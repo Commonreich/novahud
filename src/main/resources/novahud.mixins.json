@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.novahud.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["FireOverlayMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

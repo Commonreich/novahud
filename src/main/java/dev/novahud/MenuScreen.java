@@ -13,7 +13,7 @@ import java.util.function.BooleanSupplier;
 public class MenuScreen extends Screen {
     private record Card(String name, Item icon, BooleanSupplier state, Runnable toggle) {}
 
-    private static final int W = 300, H = 212;
+    private static final int W = 300, H = 216;
     private final List<Card> cards;
     private final float[] anim;
     private static boolean looks = false;
@@ -28,6 +28,7 @@ public class MenuScreen extends Screen {
                 card("Kierunek", Items.COMPASS, c.direction), card("Ping", Items.ENDER_PEARL, c.ping),
                 card("Zegar", Items.CLOCK, c.clock), card("Zbroja", Items.DIAMOND_CHESTPLATE, c.armor),
                 card("Przeciwnik", Items.IRON_SWORD, c.target),
+                new Card("Niski ogień", Items.FLINT_AND_STEEL, () -> c.lowFire, () -> c.lowFire = !c.lowFire),
                 new Card("Serduszka", Items.GOLDEN_APPLE, () -> c.hearts, () -> c.hearts = !c.hearts));
         anim = new float[cards.size()];
         for (int i = 0; i < anim.length; i++) anim[i] = cards.get(i).state().getAsBoolean() ? 1 : 0;
@@ -40,11 +41,13 @@ public class MenuScreen extends Screen {
     private int left() { return (width - W) / 2; }
     private int top() { return (height - H) / 2; }
     private int cardX(int i) { return left() + 10 + (i % 2) * 143; }
-    private int cardY(int i) { return top() + 38 + (i / 2) * 32; }
-    private int themeX(int i) { return left() + 170 + i * 22; }
+    private int cardY(int i) { return top() + 38 + (i / 2) * 29; }
+    private int themeX(int i) { return left() + 170 + i * 17; }
 
     private static int onAccent() {
-        return 0xFF111827;
+        int a = Hud.accent();
+        int brightness = ((a >> 16) & 255) * 3 + ((a >> 8) & 255) * 6 + (a & 255);
+        return brightness > 1000 ? 0xFF111827 : 0xFFFFFFFF;
     }
 
     private float scale() {
@@ -56,7 +59,7 @@ public class MenuScreen extends Screen {
         return (v - size / 2.0) / scale() + size / 2.0;
     }
 
-    private int rowY(int i) { return top() + 52 + i * 22; }
+    private int rowY(int i) { return top() + 36 + i * 20; }
 
     private void row(DrawContext ctx, int i, String name, String value) {
         int y = rowY(i);
@@ -122,6 +125,7 @@ public class MenuScreen extends Screen {
             }
             slider(ctx, 4, "Krycie tła HUD", c.opacity, Math.round(c.opacity * 100));
             slider(ctx, 5, "Wielkość HUD", (c.hudScale - 0.5f) / 1.5f, Math.round(c.hudScale * 100));
+            row(ctx, 7, "Kolor wartości", Hud.VALUE_NAMES[Hud.valueIndex()]);
             float size = slider == 6 ? pendingSize : c.menuSize;
             slider(ctx, 6, "Wielkość menu", size, Math.round(size * 100));
             ctx.getMatrices().pop();
@@ -133,8 +137,8 @@ public class MenuScreen extends Screen {
             int x = cardX(i), y = cardY(i);
             boolean on = card.state().getAsBoolean();
             anim[i] = MathHelper.lerp(MathHelper.clamp(delta * 0.6f, 0, 1), anim[i], on ? 1f : 0f);
-            boolean hover = inside(mouseX, mouseY, x, y, 137, 28);
-            Hud.round(ctx, x, y, 137, 28, hover ? Hud.surface(0.18f) : Hud.surface(0.09f));
+            boolean hover = inside(mouseX, mouseY, x, y, 137, 26);
+            Hud.round(ctx, x, y, 137, 26, hover ? Hud.surface(0.18f) : Hud.surface(0.09f));
             if (on) ctx.fill(x, y + 6, x + 2, y + 22, accent);
             ctx.drawItem(new ItemStack(card.icon()), x + 8, y + 6);
             ctx.drawTextWithShadow(textRenderer, card.name(), x + 30, y + 10, Hud.text());
@@ -166,12 +170,13 @@ public class MenuScreen extends Screen {
             for (int i = 0; i < Hud.THEMES.length; i++) {
                 if (inside(mx, my, themeX(i), rowY(3) + 2, 14, 14)) c.theme = i;
             }
-            for (int i = 0; i < 7; i++) {
+            for (int i = 0; i < 8; i++) {
                 if (i == 3 || !inside(mx, my, left() + 150, rowY(i), 136, 18)) continue;
                 if (i == 0) c.background = (c.background + 1) % Hud.BACKGROUNDS.length;
                 if (i == 1) c.shape = (c.shape + 1) % 3;
                 if (i == 2) c.outline = !c.outline;
-                if (i >= 4) {
+                if (i == 7) c.valueColor = (c.valueColor + 1) % Hud.VALUE_COLORS.length;
+                if (i >= 4 && i <= 6) {
                     pendingSize = c.menuSize;
                     slider = i;
                     setSlider(mx);
@@ -181,7 +186,7 @@ public class MenuScreen extends Screen {
             return true;
         }
         for (int i = 0; i < cards.size(); i++) {
-            if (inside(mx, my, cardX(i), cardY(i), 137, 28)) {
+            if (inside(mx, my, cardX(i), cardY(i), 137, 26)) {
                 cards.get(i).toggle().run();
                 Config.save();
                 return true;

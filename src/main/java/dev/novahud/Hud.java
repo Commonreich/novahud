@@ -13,10 +13,10 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 
 public class Hud {
-    static final int[] THEMES = {0xFF8B5CF6, 0xFF06B6D4, 0xFF22C55E, 0xFFF43F5E, 0xFFF59E0B};
+    static final int[] THEMES = {0xFF8B5CF6, 0xFF06B6D4, 0xFF22C55E, 0xFFF43F5E, 0xFFF59E0B, 0xFFFFFFFF, 0xFF111111};
 
-    static final int[] BACKGROUNDS = {0x14141F, 0x000000, 0xF3F4F6, 0xEA580C, 0x1D4ED8, 0xB91C1C, 0x15803D, 0x6D28D9};
-    static final String[] BACKGROUND_NAMES = {"Ciemny", "Czarny", "Biały", "Pomarańczowy", "Niebieski", "Czerwony", "Zielony", "Fioletowy"};
+    static final int[] BACKGROUNDS = {0x14141F, 0x000000, 0xF3F4F6, 0xEA580C, 0x1D4ED8, 0xB91C1C, 0x15803D, 0x6D28D9, 0xFACC15};
+    static final String[] BACKGROUND_NAMES = {"Ciemny", "Czarny", "Biały", "Pomarańczowy", "Niebieski", "Czerwony", "Zielony", "Fioletowy", "Żółty"};
 
     static int backgroundIndex() {
         return Math.floorMod(Config.INSTANCE.background, BACKGROUNDS.length);
@@ -24,14 +24,24 @@ public class Hud {
 
     static int background() { return BACKGROUNDS[backgroundIndex()]; }
 
-    static boolean light() { return backgroundIndex() == 2; }
+    static boolean light() { return backgroundIndex() == 2 || backgroundIndex() == 8; }
 
     static int text() { return light() ? 0xFF111827 : 0xFFF9FAFB; }
 
+    static final int[] VALUE_COLORS = {0, 0xFFFFFFFF, 0xFF000000, 0xFFFDE047, 0xFF4ADE80, 0xFFF87171, 0xFF60A5FA};
+    static final String[] VALUE_NAMES = {"Auto", "Biały", "Czarny", "Żółty", "Zielony", "Czerwony", "Niebieski"};
+
     static int accent() {
-        // na kolorowych tłach żółty akcent, żeby był widoczny
-        if (backgroundIndex() > 2) return 0xFFFDE047;
         return THEMES[Math.floorMod(Config.INSTANCE.theme, THEMES.length)];
+    }
+
+    static int valueIndex() {
+        return Math.floorMod(Config.INSTANCE.valueColor, VALUE_COLORS.length);
+    }
+
+    /** Kolor wartości na HUD (np. ms, FPS). */
+    static int value() {
+        return valueIndex() == 0 ? text() : VALUE_COLORS[valueIndex()];
     }
 
     /** Kolor kart i przycisków: tło lekko rozjaśnione (na białym przyciemnione). */
@@ -126,15 +136,31 @@ public class Hud {
         if (c.clock.on) box(ctx, c.clock, "CZAS", LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")));
         if (c.armor.on) armor(ctx, mc, c.armor, mc.player, "Zbroja", editing);
         if (c.target.on) {
-            LivingEntity target = lookedAt(mc);
+            LivingEntity target = target(mc);
             armor(ctx, mc, c.target, target, target == null ? "Przeciwnik" : target.getName().getString(), editing);
         }
     }
 
     /** Żywa istota pod celownikiem, do 24 kratek. */
+    private static LivingEntity lastTarget;
+    private static long lastSeen;
+
+    /** Ostatni cel zostaje na ekranie jeszcze 5 sekund. */
+    private static LivingEntity target(MinecraftClient mc) {
+        LivingEntity now = lookedAt(mc);
+        if (now != null) {
+            lastTarget = now;
+            lastSeen = System.currentTimeMillis();
+        } else if (lastTarget != null && (System.currentTimeMillis() - lastSeen > 5000
+                || !lastTarget.isAlive() || lastTarget.getWorld() != mc.world)) {
+            lastTarget = null;
+        }
+        return lastTarget;
+    }
+
     private static LivingEntity lookedAt(MinecraftClient mc) {
         Vec3d start = mc.player.getEyePos();
-        Vec3d end = start.add(mc.player.getRotationVec(1f).multiply(24));
+        Vec3d end = start.add(mc.player.getRotationVec(1f).multiply(64));
         LivingEntity best = null;
         double bestDistance = Double.MAX_VALUE;
         for (Entity entity : mc.world.getEntities()) {
@@ -157,7 +183,7 @@ public class Hud {
         panel(ctx, w, 16);
         ctx.fill(4, 4, 6, 12, accent());
         ctx.drawText(mc.textRenderer, label, 10, 4, accent(), !light());
-        ctx.drawText(mc.textRenderer, value, 16 + lw, 4, text(), !light());
+        ctx.drawText(mc.textRenderer, value, 16 + lw, 4, value(), !light() && valueIndex() != 2);
         ctx.getMatrices().pop();
     }
 
@@ -174,12 +200,13 @@ public class Hud {
             return;
         }
 
-        int w = Math.max(54, mc.textRenderer.getWidth(title) + 12);
-        int h = 16 + Math.max(count, 1) * 18;
+        int w = Math.max(72, mc.textRenderer.getWidth(title) + 12);
+        int h = 16 + Math.max(count, 1) * 18 + (count > 0 ? 11 : 0);
         begin(ctx, m, w, h);
         panel(ctx, w, h);
         ctx.drawText(mc.textRenderer, title, 6, 5, accent(), !light());
         int y = 15;
+        int total = 0;
         if (count > 0) {
             for (EquipmentSlot slot : slots) {
                 ItemStack stack = owner.getEquippedStack(slot);
@@ -187,13 +214,15 @@ public class Hud {
                 ctx.drawItem(stack, 6, y);
                 if (stack.isDamageable()) {
                     int left = stack.getMaxDamage() - stack.getDamage();
+                    total += left;
                     float ratio = (float) left / stack.getMaxDamage();
                     int color = ratio > 0.5f ? 0xFF16A34A : ratio > 0.2f ? 0xFFCA8A04 : 0xFFDC2626;
-                    if (backgroundIndex() != 2) color = ratio > 0.5f ? 0xFF4ADE80 : ratio > 0.2f ? 0xFFFACC15 : 0xFFFCA5A5;
+                    if (!light()) color = ratio > 0.5f ? 0xFF4ADE80 : ratio > 0.2f ? 0xFFFACC15 : 0xFFFCA5A5;
                     ctx.drawText(mc.textRenderer, String.valueOf(left), 26, y + 4, color, !light());
                 }
                 y += 18;
             }
+            ctx.drawText(mc.textRenderer, "Razem " + total, 6, y + 1, value(), !light() && valueIndex() != 2);
         }
         ctx.getMatrices().pop();
     }

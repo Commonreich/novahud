@@ -23,6 +23,8 @@ public class Config {
     public Module target = new Module(130, 6);
     public boolean hearts = true;
     public int theme = 0;
+    public int valueColor = 0;
+    public boolean lowFire = true;
     public int background = 0;
     public int shape = 0;
     public boolean outline = false;
