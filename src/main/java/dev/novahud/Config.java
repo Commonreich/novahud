@@ -1,0 +1,46 @@
+package dev.novahud;
+
+import com.google.gson.Gson;
+import net.fabricmc.loader.api.FabricLoader;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+public class Config {
+    public static class Module {
+        public boolean on = true;
+        public int x, y;
+        Module() {}
+        Module(int x, int y) { this.x = x; this.y = y; }
+    }
+
+    public Module fps = new Module(6, 6);
+    public Module coords = new Module(6, 24);
+    public Module direction = new Module(6, 42);
+    public Module ping = new Module(6, 60);
+    public Module clock = new Module(6, 78);
+    public Module armor = new Module(6, 96);
+    public boolean hearts = true;
+
+    public static Config INSTANCE = new Config();
+    private static final Gson GSON = new Gson();
+    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("novahud.json");
+
+    public static void load() {
+        try {
+            if (Files.exists(FILE)) {
+                Config c = GSON.fromJson(Files.readString(FILE), Config.class);
+                if (c != null) INSTANCE = c;
+            }
+        } catch (Exception e) {
+            System.err.println("[NovaHUD] Błąd wczytywania: " + e.getMessage());
+        }
+    }
+
+    public static void save() {
+        try {
+            Files.writeString(FILE, GSON.toJson(INSTANCE));
+        } catch (Exception e) {
+            System.err.println("[NovaHUD] Błąd zapisu: " + e.getMessage());
+        }
+    }
+}
