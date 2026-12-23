@@ -19,15 +19,16 @@ public class EditScreen extends Screen {
         ctx.fill(0, 0, width, height, 0x70000000);
         ctx.drawCenteredTextWithShadow(textRenderer, "Przeciągnij elementy myszką. ESC = zapisz",
                 width / 2, height / 2, 0xFFFFFFFF);
+        for (Config.Module m : Config.INSTANCE.modules()) {
+            if (m.on) Hud.round(ctx, m.x - 1, m.y - 1, m.w + 2, m.h + 2, Hud.accent());
+        }
         Hud.render(ctx, true);
     }
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        Config c = Config.INSTANCE;
-        for (Config.Module m : new Config.Module[]{c.fps, c.coords, c.direction, c.ping, c.clock, c.armor}) {
-            int h = m == c.armor ? 20 : 15;
-            if (m.on && mx >= m.x && mx < m.x + 90 && my >= m.y && my < m.y + h) {
+        for (Config.Module m : Config.INSTANCE.modules()) {
+            if (m.on && mx >= m.x && mx < m.x + m.w && my >= m.y && my < m.y + m.h) {
                 dragged = m;
                 dx = (int) mx - m.x;
                 dy = (int) my - m.y;
@@ -40,8 +41,8 @@ public class EditScreen extends Screen {
     @Override
     public boolean mouseDragged(double mx, double my, int button, double deltaX, double deltaY) {
         if (dragged == null) return false;
-        dragged.x = MathHelper.clamp((int) mx - dx, 0, width - 30);
-        dragged.y = MathHelper.clamp((int) my - dy, 0, height - 15);
+        dragged.x = MathHelper.clamp((int) mx - dx, 0, Math.max(0, width - dragged.w));
+        dragged.y = MathHelper.clamp((int) my - dy, 0, Math.max(0, height - dragged.h));
         return true;
     }
 

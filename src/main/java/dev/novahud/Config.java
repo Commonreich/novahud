@@ -9,6 +9,7 @@ public class Config {
     public static class Module {
         public boolean on = true;
         public int x, y;
+        public transient int w = 60, h = 16;
         Module() {}
         Module(int x, int y) { this.x = x; this.y = y; }
     }
@@ -20,6 +21,9 @@ public class Config {
     public Module clock = new Module(6, 78);
     public Module armor = new Module(6, 96);
     public boolean hearts = true;
+    public int theme = 0;
+
+    public Module[] modules() { return new Module[]{fps, coords, direction, ping, clock, armor}; }
 
     public static Config INSTANCE = new Config();
     private static final Gson GSON = new Gson();
