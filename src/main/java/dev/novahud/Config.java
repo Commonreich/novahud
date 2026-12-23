@@ -22,6 +22,12 @@ public class Config {
     public Module armor = new Module(6, 96);
     public boolean hearts = true;
     public int theme = 0;
+    public int background = 0;
+    public boolean square = false;
+    public boolean outline = false;
+    public float opacity = 0.7f;
+    public float hudScale = 1f;
+    public float menuScale = 1f;
 
     public Module[] modules() { return new Module[]{fps, coords, direction, ping, clock, armor}; }
 
