@@ -20,16 +20,17 @@ public class Config {
     public Module ping = new Module(6, 60);
     public Module clock = new Module(6, 78);
     public Module armor = new Module(6, 96);
+    public Module target = new Module(130, 6);
     public boolean hearts = true;
     public int theme = 0;
     public int background = 0;
-    public boolean square = false;
+    public int shape = 0;
     public boolean outline = false;
     public float opacity = 0.7f;
     public float hudScale = 1f;
-    public float menuScale = 1f;
+    public float menuSize = 1f;
 
-    public Module[] modules() { return new Module[]{fps, coords, direction, ping, clock, armor}; }
+    public Module[] modules() { return new Module[]{fps, coords, direction, ping, clock, armor, target}; }
 
     public static Config INSTANCE = new Config();
     private static final Gson GSON = new Gson();

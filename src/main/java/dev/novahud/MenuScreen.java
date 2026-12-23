@@ -18,6 +18,7 @@ public class MenuScreen extends Screen {
     private final float[] anim;
     private static boolean looks = false;
     private int slider = -1;
+    private float pendingSize;
 
     public MenuScreen() {
         super(Text.literal("NovaHUD"));
@@ -26,6 +27,7 @@ public class MenuScreen extends Screen {
                 card("FPS", Items.REDSTONE, c.fps), card("Koordy", Items.FILLED_MAP, c.coords),
                 card("Kierunek", Items.COMPASS, c.direction), card("Ping", Items.ENDER_PEARL, c.ping),
                 card("Zegar", Items.CLOCK, c.clock), card("Zbroja", Items.DIAMOND_CHESTPLATE, c.armor),
+                card("Przeciwnik", Items.IRON_SWORD, c.target),
                 new Card("Serduszka", Items.GOLDEN_APPLE, () -> c.hearts, () -> c.hearts = !c.hearts));
         anim = new float[cards.size()];
         for (int i = 0; i < anim.length; i++) anim[i] = cards.get(i).state().getAsBoolean() ? 1 : 0;
@@ -41,8 +43,12 @@ public class MenuScreen extends Screen {
     private int cardY(int i) { return top() + 38 + (i / 2) * 32; }
     private int themeX(int i) { return left() + 170 + i * 22; }
 
+    private static int onAccent() {
+        return 0xFF111827;
+    }
+
     private float scale() {
-        return Math.min(Config.INSTANCE.menuScale,
+        return Math.min(0.5f + 0.5f * Config.INSTANCE.menuSize,
                 Math.min((width - 4f) / W, (height - 4f) / H));
     }
 
@@ -54,22 +60,23 @@ public class MenuScreen extends Screen {
 
     private void row(DrawContext ctx, int i, String name, String value) {
         int y = rowY(i);
-        ctx.drawTextWithShadow(textRenderer, name, left() + 14, y + 5, 0xFFD1D5DB);
-        Hud.round(ctx, left() + 150, y, 136, 18, 0xFF25253A);
-        ctx.drawCenteredTextWithShadow(textRenderer, value, left() + 218, y + 5, 0xFFFFFFFF);
+        ctx.drawTextWithShadow(textRenderer, name, left() + 14, y + 5, Hud.text());
+        Hud.round(ctx, left() + 150, y, 136, 18, Hud.surface(0.16f));
+        ctx.drawCenteredTextWithShadow(textRenderer, value, left() + 218, y + 5, Hud.text());
     }
 
     private void slider(DrawContext ctx, int i, String name, float fill, int percent) {
         int y = rowY(i);
-        ctx.drawTextWithShadow(textRenderer, name, left() + 14, y + 5, 0xFFD1D5DB);
-        Hud.round(ctx, left() + 150, y, 136, 18, 0xFF25253A);
+        ctx.drawTextWithShadow(textRenderer, name, left() + 14, y + 5, Hud.text());
+        Hud.round(ctx, left() + 150, y, 136, 18, Hud.surface(0.16f));
         ctx.fill(left() + 152, y + 14, left() + 152 + Math.round(132 * fill), y + 16, Hud.accent());
-        ctx.drawCenteredTextWithShadow(textRenderer, percent + "%", left() + 218, y + 4, 0xFFFFFFFF);
+        ctx.drawCenteredTextWithShadow(textRenderer, percent + "%", left() + 218, y + 4, Hud.text());
     }
 
     private void setSlider(double mx) {
         Config c = Config.INSTANCE;
         float f = MathHelper.clamp((float) (mx - left() - 152) / 132f, 0, 1);
+        if (slider == 6) pendingSize = f;
         if (slider == 4) c.opacity = f;
         if (slider == 5) c.hudScale = Math.round((0.5f + f * 1.5f) * 20) / 20f;
     }
@@ -95,27 +102,28 @@ public class MenuScreen extends Screen {
         Hud.round(ctx, l - 1, t - 1, W + 2, H + 2, (accent & 0x00FFFFFF) | 0x80000000);
         Hud.round(ctx, l, t, W, H, 0xFF000000 | Hud.background());
         ctx.drawTextWithShadow(textRenderer, "NOVA", l + 12, t + 12, accent);
-        ctx.drawTextWithShadow(textRenderer, "HUD", l + 14 + textRenderer.getWidth("NOVA"), t + 12, 0xFFFFFFFF);
+        ctx.drawTextWithShadow(textRenderer, "HUD", l + 14 + textRenderer.getWidth("NOVA"), t + 12, Hud.text());
         String[] tabs = {"Moduły", "Wygląd"};
         for (int i = 0; i < 2; i++) {
-            Hud.round(ctx, l + 160 + i * 66, t + 7, 62, 18, looks == (i == 1) ? accent : 0xFF25253A);
-            ctx.drawCenteredTextWithShadow(textRenderer, tabs[i], l + 191 + i * 66, t + 12, 0xFFFFFFFF);
+            Hud.round(ctx, l + 160 + i * 66, t + 7, 62, 18, looks == (i == 1) ? accent : Hud.surface(0.16f));
+            ctx.drawCenteredTextWithShadow(textRenderer, tabs[i], l + 191 + i * 66, t + 12, looks == (i == 1) ? onAccent() : Hud.text());
         }
         ctx.fill(l + 10, t + 29, l + W - 10, t + 30, accent);
 
         if (looks) {
             Config c = Config.INSTANCE;
-            row(ctx, 0, "Motyw", c.background == 0 ? "Ciemny" : "Czarny");
-            row(ctx, 1, "Kształt", c.square ? "Kwadratowy" : "Zaokrąglony");
+            row(ctx, 0, "Motyw", Hud.BACKGROUND_NAMES[Hud.backgroundIndex()]);
+            row(ctx, 1, "Kształt", new String[]{"Zaokrąglony", "Kwadratowy", "Okrągły"}[Math.floorMod(c.shape, 3)]);
             row(ctx, 2, "Obwódka HUD", c.outline ? "Włączona" : "Wyłączona");
-            ctx.drawTextWithShadow(textRenderer, "Kolor", l + 14, rowY(3) + 5, 0xFFD1D5DB);
+            ctx.drawTextWithShadow(textRenderer, "Kolor", l + 14, rowY(3) + 5, Hud.text());
             for (int i = 0; i < Hud.THEMES.length; i++) {
                 if (Hud.THEMES[i] == accent) Hud.round(ctx, themeX(i) - 2, rowY(3), 18, 18, 0xFFFFFFFF);
                 Hud.round(ctx, themeX(i), rowY(3) + 2, 14, 14, Hud.THEMES[i]);
             }
             slider(ctx, 4, "Krycie tła HUD", c.opacity, Math.round(c.opacity * 100));
             slider(ctx, 5, "Wielkość HUD", (c.hudScale - 0.5f) / 1.5f, Math.round(c.hudScale * 100));
-            row(ctx, 6, "Wielkość menu", Math.round(c.menuScale * 100) + "%");
+            float size = slider == 6 ? pendingSize : c.menuSize;
+            slider(ctx, 6, "Wielkość menu", size, Math.round(size * 100));
             ctx.getMatrices().pop();
             return;
         }
@@ -126,19 +134,19 @@ public class MenuScreen extends Screen {
             boolean on = card.state().getAsBoolean();
             anim[i] = MathHelper.lerp(MathHelper.clamp(delta * 0.6f, 0, 1), anim[i], on ? 1f : 0f);
             boolean hover = inside(mouseX, mouseY, x, y, 137, 28);
-            Hud.round(ctx, x, y, 137, 28, hover ? 0xFF25253A : 0xFF191926);
+            Hud.round(ctx, x, y, 137, 28, hover ? Hud.surface(0.18f) : Hud.surface(0.09f));
             if (on) ctx.fill(x, y + 6, x + 2, y + 22, accent);
             ctx.drawItem(new ItemStack(card.icon()), x + 8, y + 6);
-            ctx.drawTextWithShadow(textRenderer, card.name(), x + 30, y + 10, on ? 0xFFFFFFFF : 0xFF9CA3AF);
-            Hud.round(ctx, x + 105, y + 9, 24, 11, on ? accent : 0xFF3F3F52);
+            ctx.drawTextWithShadow(textRenderer, card.name(), x + 30, y + 10, Hud.text());
+            Hud.round(ctx, x + 105, y + 9, 24, 11, on ? accent : 0xFF6B7280);
             int knob = x + 106 + Math.round(anim[i] * 13);
-            Hud.round(ctx, knob, y + 10, 9, 9, 0xFFFFFFFF);
+            Hud.round(ctx, knob, y + 10, 9, 9, on ? onAccent() : 0xFFFFFFFF);
         }
 
         int by = t + H - 24;
         boolean hover = inside(mouseX, mouseY, l + 10, by, W - 20, 18);
-        Hud.round(ctx, l + 10, by, W - 20, 18, hover ? accent : 0xFF25253A);
-        ctx.drawCenteredTextWithShadow(textRenderer, "Edytuj układ HUD", width / 2, by + 5, 0xFFFFFFFF);
+        Hud.round(ctx, l + 10, by, W - 20, 18, hover ? accent : Hud.surface(0.16f));
+        ctx.drawCenteredTextWithShadow(textRenderer, "Edytuj układ HUD", width / 2, by + 5, hover ? onAccent() : Hud.text());
         ctx.getMatrices().pop();
     }
 
@@ -160,14 +168,14 @@ public class MenuScreen extends Screen {
             }
             for (int i = 0; i < 7; i++) {
                 if (i == 3 || !inside(mx, my, left() + 150, rowY(i), 136, 18)) continue;
-                if (i == 0) c.background = (c.background + 1) % 2;
-                if (i == 1) c.square = !c.square;
+                if (i == 0) c.background = (c.background + 1) % Hud.BACKGROUNDS.length;
+                if (i == 1) c.shape = (c.shape + 1) % 3;
                 if (i == 2) c.outline = !c.outline;
-                if (i == 4 || i == 5) {
+                if (i >= 4) {
+                    pendingSize = c.menuSize;
                     slider = i;
                     setSlider(mx);
                 }
-                if (i == 6) c.menuScale = c.menuScale >= 1.25f ? 0.75f : c.menuScale + 0.25f;
             }
             Config.save();
             return true;
@@ -195,6 +203,7 @@ public class MenuScreen extends Screen {
 
     @Override
     public boolean mouseReleased(double mx, double my, int button) {
+        if (slider == 6) Config.INSTANCE.menuSize = pendingSize;
         if (slider >= 0) Config.save();
         slider = -1;
         return true;
